@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velora - Fila de Atendimento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeIn 1s ease-in;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .room-info {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+        }
+
+        .now-calling {
+            background: white;
+            color: #333;
+            border-radius: 20px;
+            padding: 3rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .now-calling.active {
+            animation: callAlert 1s ease-in-out 3;
+        }
+
+        .now-calling-title {
+            font-size: 2rem;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .patient-name {
+            font-size: 5rem;
+            font-weight: 700;
+            text-align: center;
+            color: #2d3748;
+            letter-spacing: 2px;
+        }
+
+        .patient-name.empty {
+            font-size: 2.5rem;
+            opacity: 0.5;
+        }
+
+        .speaking-indicator {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: #48bb78;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 1rem;
+            display: none;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .speaking-indicator.active {
+            display: block;
+        }
+
+        .next-section {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .next-title {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            border-bottom: 3px solid rgba(255,255,255,0.3);
+            padding-bottom: 0.5rem;
+        }
+
+        .next-list {
+            list-style: none;
+        }
+
+        .next-item {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(5px);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideIn 0.5s ease-out;
+            transition: transform 0.3s ease;
+        }
+
+        .next-item:hover {
+            transform: translateX(10px);
+        }
+
+        .next-item-number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: rgba(255,255,255,0.3);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1.5rem;
+        }
+
+        .next-item-info {
+            flex: 1;
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+
+        .priority-badge {
+            background: #f56565;
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-left: 1rem;
+        }
+
+        .priority-badge.idoso {
+            background: #ed8936;
+        }
+
+        .priority-badge.pcd {
+            background: #4299e1;
+        }
+
+        .priority-badge.gestante {
+            background: #48bb78;
+        }
+
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            opacity: 0.8;
+        }
+
+        .waiting-time {
+            font-size: 1.2rem;
+        }
+
+        .clock {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .test-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 1.5rem;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .test-controls.show {
+            display: block;
+        }
+
+        .test-controls h3 {
+            color: white;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+
+        .test-controls button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0.3rem;
+            font-size: 0.9rem;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .test-controls button:hover {
+            background: #5568d3;
+        }
+
+        .test-controls button:active {
+            transform: scale(0.98);
+        }
+
+        .voice-controls {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .voice-controls label {
+            color: white;
+            font-size: 0.8rem;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        .voice-controls select,
+        .voice-controls input {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 5px;
+            border: none;
+            margin-bottom: 0.5rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes callAlert {
+            0%, 100% { 
+                box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+                background: white;
+            }
+            50% { 
+                box-shadow: 0 10px 60px rgba(255,215,0,0.8);
+                background: #fffacd;
+            }
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateX(-30px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(0); 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 FILA DE ATENDIMENTO</h1>
+            <div class="room-info" id="roomInfo">Consultório 101 - Dra. Maria Silva</div>
+        </div>
+
+        <div class="now-calling" id="nowCalling">
+            <div class="speaking-indicator" id="speakingIndicator">🔊 Chamando...</div>
+            <div class="now-calling-title">⚡ CHAMANDO AGORA</div>
+            <div class="patient-name empty" id="currentPatient">
+                Aguardando pacientes...
+            </div>
+        </div>
+
+        <div class="next-section">
+            <div class="next-title">📋 Próximos Pacientes</div>
+            <ul class="next-list" id="nextList"></ul>
+        </div>
+
+        <div class="footer">
+            <div class="waiting-time">⏱️ Tempo médio de espera: <span id="avgWait">12 min</span></div>
+            <div class="clock" id="clock">00:00</div>
+        </div>
+    </div>
+
+    <div class="test-controls" id="testControls">
+        <h3>🧪 CONTROLES DE TESTE</h3>
+        <button onclick="testCallNext()">📞 Chamar Próximo</button>
+        <button onclick="testAddPatient()">➕ Adicionar Paciente</button>
+        <button onclick="testClearCurrent()">🗑️ Limpar Chamada</button>
+        <button onclick="testVoice()">🎤 Testar Voz</button>
+        
+        <div class="voice-controls">
+            <label>🔊 Volume da Voz:</label>
+            <input type="range" id="volumeControl" min="0" max="100" value="80" onchange="updateVolume(this.value)">
+            
+            <label>⚡ Velocidade:</label>
+            <input type="range" id="speedControl" min="0.5" max="2" step="0.1" value="0.9" onchange="updateSpeed(this.value)">
+            
+            <label>🎵 Tom:</label>
+            <input type="range" id="pitchControl" min="0.5" max="2" step="0.1" value="1" onchange="updatePitch(this.value)">
+            
+            <label>👤 Tipo de Voz:</label>
+            <select id="voiceSelect" onchange="updateVoice()">
+                <option value="auto">Automático</option>
+            </select>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURAÇÃO
+        // ==========================================
+        
+        const CONFIG = {
+            SIMULATION_MODE: true,
+            ROOM_CODE: '101',
+            ROOM_NAME: 'Consultório 101',
+            DOCTOR_NAME: 'Dra. Maria Silva',
+            VOICE_ENABLED: true,
+            USE_GOOGLE_TTS: false, // True quando tiver API key
+            GOOGLE_API_KEY: '', // Coloque sua API key aqui
+        };
+
+        // ==========================================
+        // CONFIGURAÇÕES DE VOZ
+        // ==========================================
+        
+        let voiceSettings = {
+            volume: 0.8,
+            rate: 0.9,
+            pitch: 1.0,
+            voice: null,
+            lang: 'pt-BR'
+        };
+
+        let availableVoices = [];
+
+        // ==========================================
+        // ESTADO DA APLICAÇÃO
+        // ==========================================
+        
+        let state = {
+            currentPatient: null,
+            nextPatients: [],
+            avgWaitTime: 12,
+            isSpeaking: false
+        };
+
+        const MOCK_DATA = {
+            patients: [
+                { id: 1, name: 'João Pedro Santos', priority: 'IDOSO', checkinTime: '09:00' },
+                { id: 2, name: 'Ana Clara Oliveira', priority: 'NORMAL', checkinTime: '09:15' },
+                { id: 3, name: 'Carlos Mendes Silva', priority: 'PCD', checkinTime: '09:20' },
+                { id: 4, name: 'Maria Souza Lima', priority: 'GESTANTE', checkinTime: '09:30' },
+                { id: 5, name: 'Pedro Lucas Alves', priority: 'NORMAL', checkinTime: '09:45' },
+                { id: 6, name: 'Beatriz Ferreira Costa', priority: 'NORMAL', checkinTime: '10:00' }
+            ]
+        };
+
+        // ==========================================
+        // FUNÇÕES DE VOZ
+        // ==========================================
+        
+        function loadVoices() {
+            availableVoices = window.speechSynthesis.getVoices();
+            const voiceSelect = document.getElementById('voiceSelect');
+            voiceSelect.innerHTML = '<option value="auto">Automático (Melhor pt-BR)</option>';
+            
+            // Filtra vozes em português
+            const ptVoices = availableVoices.filter(voice => 
+                voice.lang.startsWith('pt') || voice.lang.includes('BR')
+            );
+            
+            ptVoices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                voiceSelect.appendChild(option);
+            });
+            
+            // Seleciona a melhor voz pt-BR automaticamente
+            const bestVoice = ptVoices.find(v => v.lang === 'pt-BR') || ptVoices[0];
+            if (bestVoice) {
+                voiceSettings.voice = bestVoice;
+            }
+        }
+
+        function updateVoice() {
+            const select = document.getElementById('voiceSelect');
+            if (select.value !== 'auto') {
+                voiceSettings.voice = availableVoices[select.value];
+            }
+        }
+
+        function updateVolume(value) {
+            voiceSettings.volume = value / 100;
+        }
+
+        function updateSpeed(value) {
+            voiceSettings.rate = parseFloat(value);
+        }
+
+        function updatePitch(value) {
+            voiceSettings.pitch = parseFloat(value);
+        }
+
+        async function speakWithGoogleTTS(text) {
+            // Implementação futura com Google Cloud TTS
+            // Por enquanto, usa Web Speech API
+            return speakWithWebAPI(text);
+        }
+
+        function speakWithWebAPI(text) {
+            return new Promise((resolve, reject) => {
+                if (!window.speechSynthesis) {
+                    console.error('Speech Synthesis não disponível');
+                    reject('Speech Synthesis não disponível');
+                    return;
+                }
+
+                // Cancela qualquer fala anterior
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Aplica configurações
+                utterance.lang = voiceSettings.lang;
+                utterance.volume = voiceSettings.volume;
+                utterance.rate = voiceSettings.rate;
+                utterance.pitch = voiceSettings.pitch;
+                
+                if (voiceSettings.voice) {
+                    utterance.voice = voiceSettings.voice;
+                }
+
+                utterance.onstart = () => {
+                    state.isSpeaking = true;
+                    document.getElementById('speakingIndicator').classList.add('active');
+                };
+
+                utterance.onend = () => {
+                    state.isSpeaking = false;
+                    document.getElementById('speakingIndicator').classList.remove('active');
+                    resolve();
+                };
+
+                utterance.onerror = (event) => {
+                    console.error('Erro na síntese de voz:', event);
+                    state.isSpeaking = false;
+                    document.getElementById('speakingIndicator').classList.remove('active');
+                    reject(event);
+                };
+
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        async function callPatientWithVoice(patient) {
+            if (!CONFIG.VOICE_ENABLED) return;
+
+            // Toca beep antes de falar
+            playCallSound();
+
+            // Aguarda um pouco para o beep terminar
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Monta a mensagem
+            const firstName = patient.name.split(' ')[0];
+            let message = `${firstName}, compareça ao ${CONFIG.ROOM_NAME}.`;
+            
+            // Adiciona informação de prioridade
+            if (patient.priority === 'IDOSO') {
+                message = `Atenção. ${message}`;
+            } else if (patient.priority === 'PCD') {
+                message = `Paciente prioritário. ${message}`;
+            } else if (patient.priority === 'GESTANTE') {
+                message = `Gestante. ${message}`;
+            }
+
+            console.log('🎤 Falando:', message);
+
+            try {
+                if (CONFIG.USE_GOOGLE_TTS && CONFIG.GOOGLE_API_KEY) {
+                    await speakWithGoogleTTS(message);
+                } else {
+                    await speakWithWebAPI(message);
+                }
+            } catch (error) {
+                console.error('Erro ao falar:', error);
+            }
+        }
+
+        function testVoice() {
+            const testMessage = `Teste de voz. ${CONFIG.ROOM_NAME}. ${CONFIG.DOCTOR_NAME}`;
+            speakWithWebAPI(testMessage);
+        }
+
+        // ==========================================
+        // FUNÇÕES DE RENDER
+        // ==========================================
+        
+        function renderCurrentPatient(patient) {
+            const el = document.getElementById('currentPatient');
+            const container = document.getElementById('nowCalling');
+            
+            if (!patient) {
+                el.textContent = 'Aguardando pacientes...';
+                el.classList.add('empty');
+                container.classList.remove('active');
+            } else {
+                el.textContent = patient.name.split(' ')[0] + ' ' + patient.name.split(' ')[patient.name.split(' ').length - 1].charAt(0) + '.';
+                el.classList.remove('empty');
+                container.classList.add('active');
+                
+                setTimeout(() => container.classList.remove('active'), 3000);
+                
+                // Chama com voz!
+                callPatientWithVoice(patient);
+            }
+        }
+
+        function renderNextPatients(patients) {
+            const list = document.getElementById('nextList');
+            list.innerHTML = '';
+            
+            if (!patients || patients.length === 0) {
+                list.innerHTML = '<li class="next-item"><div class="next-item-info" style="text-align: center; opacity: 0.6;">Nenhum paciente aguardando</div></li>';
+                return;
+            }
+            
+            patients.forEach((patient, index) => {
+                const li = document.createElement('li');
+                li.className = 'next-item';
+                li.style.animationDelay = `${index * 0.1}s`;
+                
+                const priorityBadge = patient.priority !== 'NORMAL' 
+                    ? `<span class="priority-badge ${patient.priority.toLowerCase()}">${getPriorityLabel(patient.priority)}</span>`
+                    : '';
+                
+                // Mostra só primeiro nome + inicial do último
+                const displayName = patient.name.split(' ')[0] + ' ' + patient.name.split(' ')[patient.name.split(' ').length - 1].charAt(0) + '.';
+                
+                li.innerHTML = `
+                    <div class="next-item-number">${index + 1}</div>
+                    <div class="next-item-info">
+                        ${displayName}
+                        ${priorityBadge}
+                    </div>
+                `;
+                
+                list.appendChild(li);
+            });
+        }
+
+        function getPriorityLabel(priority) {
+            const labels = {
+                'IDOSO': '👴 Idoso',
+                'PCD': '♿ PCD',
+                'GESTANTE': '🤰 Gestante',
+                'NORMAL': ''
+            };
+            return labels[priority] || '';
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hours}:${minutes}`;
+        }
+
+        function playCallSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (error) {
+                console.log('🔇 Som não disponível');
+            }
+        }
+
+        // ==========================================
+        // FUNÇÕES DE TESTE
+        // ==========================================
+        
+        function testCallNext() {
+            if (state.nextPatients.length === 0) {
+                alert('Nenhum paciente na fila!');
+                return;
+            }
+            
+            state.currentPatient = state.nextPatients.shift();
+            renderCurrentPatient(state.currentPatient);
+            renderNextPatients(state.nextPatients);
+            console.log('📞 Chamou:', state.currentPatient.name);
+        }
+
+        function testAddPatient() {
+            const names = ['Roberto Alves Silva', 'Juliana Martins Costa', 'Fernando Santos Lima', 'Camila Rodrigues Souza', 'Lucas Pereira Santos'];
+            const priorities = ['NORMAL', 'NORMAL', 'IDOSO', 'PCD', 'GESTANTE'];
+            
+            const randomName = names[Math.floor(Math.random() * names.length)];
+            const randomPriority = priorities[Math.floor(Math.random() * priorities.length)];
+            
+            const newPatient = {
+                id: Date.now(),
+                name: randomName,
+                priority: randomPriority,
+                checkinTime: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            };
+            
+            state.nextPatients.push(newPatient);
+            renderNextPatients(state.nextPatients);
+            console.log('➕ Adicionou:', newPatient.name);
+        }
+
+        function testClearCurrent() {
+            state.currentPatient = null;
+            renderCurrentPatient(null);
+            window.speechSynthesis.cancel(); // Para a voz se estiver falando
+            console.log('🗑️ Limpou chamada atual');
+        }
+
+        // ==========================================
+        // ATALHOS DE TECLADO
+        // ==========================================
+        
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+T = mostrar controles
+            if (e.ctrlKey && e.key === 't') {
+                e.preventDefault();
+                document.getElementById('testControls').classList.toggle('show');
+            }
+            
+            // Espaço = chamar próximo (quando controles visíveis)
+            if (e.key === ' ' && document.getElementById('testControls').classList.contains('show')) {
+                e.preventDefault();
+                testCallNext();
+            }
+            
+            // Escape = parar voz
+            if (e.key === 'Escape') {
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        // ==========================================
+        // INICIALIZAÇÃO
+        // ==========================================
+        
+        function init() {
+            console.log('🚀 Velora TV Board iniciando...');
+            console.log('🎤 Modo de voz: Web Speech API (nativo do navegador)');
+            
+            // Carrega vozes
+            loadVoices();
+            
+            // Recarrega vozes quando disponíveis (necessário em alguns navegadores)
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+            
+            // Atualiza relógio
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Carrega pacientes mock
+            state.nextPatients = [...MOCK_DATA.patients];
+            renderNextPatients(state.nextPatients);
+            
+            // Atualiza info da sala
+            document.getElementById('roomInfo').textContent = `${CONFIG.ROOM_NAME} - ${CONFIG.DOCTOR_NAME}`;
+            
+            console.log('✅ Board pronto!');
+            console.log('💡 Pressione Ctrl+T para ativar os controles de teste');
+            console.log('🎤 Configurações de voz disponíveis nos controles');
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
